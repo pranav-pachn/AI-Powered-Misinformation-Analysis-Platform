@@ -1,0 +1,37 @@
+{
+  "dataset_version": "evidencelens-pilot-v1",
+  "dev_ids": [
+    "pilot_001",
+    "pilot_002",
+    "pilot_003",
+    "pilot_004",
+    "pilot_005",
+    "pilot_006",
+    "pilot_007",
+    "pilot_008",
+    "pilot_009",
+    "pilot_010"
+  ],
+  "test_ids": [
+    "pilot_011",
+    "pilot_012",
+    "pilot_013",
+    "pilot_014",
+    "pilot_015",
+    "pilot_016",
+    "pilot_017",
+    "pilot_018",
+    "pilot_019",
+    "pilot_020",
+    "pilot_021",
+    "pilot_022",
+    "pilot_023",
+    "pilot_024",
+    "pilot_025",
+    "pilot_026",
+    "pilot_027",
+    "pilot_028",
+    "pilot_029",
+    "pilot_030"
+  ]
+}

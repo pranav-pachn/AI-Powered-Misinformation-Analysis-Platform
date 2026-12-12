@@ -1,0 +1,274 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              Int               @id @default(autoincrement())
+  username        String            @unique @db.VarChar(50)
+  email           String            @unique @db.VarChar(100)
+  password        String            @db.VarChar(255)
+  profileMetadata Json?             @map("profile_metadata") @db.JsonB
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at")
+  analyses        Analysis[]
+  analysisHistory AnalysisHistory[]
+
+  @@map("users")
+}
+
+model Analysis {
+  id                    Int                @id @default(autoincrement())
+  userId                Int                @map("user_id")
+  processingStatus      String             @default("COMPLETED") @map("processing_status") @db.VarChar(30)
+  evidenceOutcome       String?            @map("evidence_outcome") @db.VarChar(64)
+  previouslyFactChecked Boolean            @default(false) @map("previously_fact_checked")
+  abstentionReason      String?            @map("abstention_reason") @db.Text
+  inputType             String             @default("text") @map("input_type") @db.VarChar(20)
+  inputLanguage         String             @default("en") @map("input_language") @db.VarChar(20)
+  inputTimestamp        DateTime?          @map("input_timestamp")
+  overallResult         String?            @map("overall_result") @db.VarChar(64)
+  overallConfidence     Float?             @map("overall_confidence")
+  explanation           String?            @db.Text
+  factCheckWarning      String?            @map("fact_check_warning") @db.Text
+  aiMetadata            Json?              @map("ai_metadata") @db.JsonB
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @default(now()) @updatedAt @map("updated_at")
+  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article               Article?
+  claims                Claim[]
+  sentenceAnalyses      SentenceAnalysis[]
+  biasAnalysis          BiasAnalysis?
+  sourceAnalysis        SourceAnalysis?
+  historyEntries        AnalysisHistory[]
+
+  @@index([userId, createdAt], map: "idx_analyses_user_created")
+  @@index([overallResult], map: "idx_analyses_result")
+  @@index([evidenceOutcome], map: "idx_analyses_evidence_outcome")
+  @@map("analyses")
+}
+
+model Article {
+  id          Int       @id @default(autoincrement())
+  analysisId  Int       @unique @map("analysis_id")
+  title       String?   @db.VarChar(500)
+  rawInput    String?   @map("raw_input") @db.Text
+  content     String    @db.Text
+  sourceUrl   String?   @map("source_url") @db.VarChar(2048)
+  language    String?   @db.VarChar(20)
+  author      String?   @db.VarChar(255)
+  publishedAt DateTime? @map("published_at")
+  metadata    Json?     @db.JsonB
+  createdAt   DateTime  @default(now()) @map("created_at")
+  analysis    Analysis  @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([sourceUrl], map: "idx_articles_source_url")
+  @@map("articles")
+}
+
+model Claim {
+  id                    Int        @id @default(autoincrement())
+  analysisId            Int        @map("analysis_id")
+  claimKey              String?    @map("claim_key") @db.VarChar(20)
+  claimText             String     @map("claim_text") @db.Text
+  originalText          String?    @map("original_text") @db.Text
+  normalizedEnglish     String?    @map("normalized_english") @db.Text
+  language              String?    @db.VarChar(20)
+  entities              Json?      @db.JsonB
+  isVerifiable          Boolean    @default(true) @map("is_verifiable")
+  nonVerifiableReason   String?    @map("non_verifiable_reason") @db.VarChar(64)
+  inputTimestamp        DateTime?  @map("input_timestamp")
+  claimDate             String?    @map("claim_date") @db.VarChar(20)
+  eventDate             String?    @map("event_date") @db.VarChar(20)
+  referencePeriod       String?    @map("reference_period") @db.VarChar(100)
+  location              String?    @db.VarChar(255)
+  evidenceOutcome       String?    @map("evidence_outcome") @db.VarChar(64)
+  evidenceSufficiency   String?    @map("evidence_sufficiency") @db.VarChar(30)
+  previouslyFactChecked Boolean    @default(false) @map("previously_fact_checked")
+  abstentionReason      String?    @map("abstention_reason") @db.Text
+  temporalStatus        String?    @map("temporal_status") @db.VarChar(64)
+  temporalWarnings      Json?      @map("temporal_warnings") @db.JsonB
+  conflictType          String?    @map("conflict_type") @db.VarChar(40)
+  conflictExplanation   String?    @map("conflict_explanation") @db.Text
+  limitations           Json?      @db.JsonB
+  explanation           String?    @db.Text
+  verdict               String?    @db.VarChar(64)
+  confidence            Float?
+  metadata              Json?      @db.JsonB
+  createdAt             DateTime   @default(now()) @map("created_at")
+  analysis              Analysis   @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  evidence              Evidence[]
+
+  @@index([analysisId], map: "idx_claims_analysis")
+  @@index([verdict], map: "idx_claims_verdict")
+  @@index([evidenceOutcome], map: "idx_claims_evidence_outcome")
+  @@map("claims")
+}
+
+model EvidenceDocument {
+  id              Int        @id @default(autoincrement())
+  canonicalUrl    String?    @unique @map("canonical_url") @db.VarChar(2048)
+  url             String?    @db.VarChar(2048)
+  domain          String?    @db.VarChar(255)
+  publisherName   String?    @map("publisher_name") @db.VarChar(255)
+  sourceCategory  String?    @map("source_category") @db.VarChar(64)
+  title           String?    @db.VarChar(500)
+  passage         String     @db.Text
+  publicationDate String?    @map("publication_date") @db.VarChar(20)
+  retrievalMethod String     @map("retrieval_method") @db.VarChar(40)
+  metadata        Json?      @db.JsonB
+  lastRetrievedAt DateTime   @default(now()) @map("last_retrieved_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  evidences       Evidence[]
+
+  @@index([domain], map: "idx_evidence_documents_domain")
+  @@index([sourceCategory], map: "idx_evidence_documents_category")
+  @@map("evidence_documents")
+}
+
+model Evidence {
+  id                  Int               @id @default(autoincrement())
+  claimId             Int               @map("claim_id")
+  evidenceDocumentId  Int?              @map("evidence_document_id")
+  evidenceKey         String?           @map("evidence_key") @db.VarChar(20)
+  sourceName          String            @map("source_name") @db.VarChar(255)
+  sourceUrl           String?           @map("source_url") @db.VarChar(2048)
+  title               String?           @db.VarChar(500)
+  passage             String?           @db.Text
+  passageSource       String?           @map("passage_source") @db.VarChar(40)
+  sourceCategory      String?           @map("source_category") @db.VarChar(64)
+  rating              String?           @db.VarChar(100)
+  stance              String            @db.VarChar(30)
+  directness          String?           @db.VarChar(20)
+  isPrimaryRecord     Boolean           @default(false) @map("is_primary_record")
+  entailsClaim        Boolean           @default(false) @map("entails_claim")
+  temporalConsistency String?           @map("temporal_consistency") @db.VarChar(64)
+  retrievalMethod     String?           @map("retrieval_method") @db.VarChar(40)
+  provider            String?           @db.VarChar(40)
+  dedupeGroup         String?           @map("dedupe_group") @db.VarChar(40)
+  isIndependentSource Boolean           @default(true) @map("is_independent_source")
+  eventDate           String?           @map("event_date") @db.VarChar(20)
+  publishedAt         DateTime?         @map("published_at")
+  retrievedAt         DateTime?         @map("retrieved_at")
+  rationale           String?           @db.Text
+  metadata            Json?             @db.JsonB
+  createdAt           DateTime          @default(now()) @map("created_at")
+  claim               Claim             @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  evidenceDocument    EvidenceDocument? @relation(fields: [evidenceDocumentId], references: [id], onDelete: SetNull)
+
+  @@index([claimId], map: "idx_evidence_claim")
+  @@index([stance], map: "idx_evidence_stance")
+  @@index([sourceCategory], map: "idx_evidence_category")
+  @@map("evidence")
+}
+
+model SentenceAnalysis {
+  id           Int      @id @default(autoincrement())
+  analysisId   Int      @map("analysis_id")
+  sentenceText String   @map("sentence_text") @db.Text
+  riskLevel    String   @map("risk_level") @db.VarChar(20)
+  metadata     Json?    @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at")
+  analysis     Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([analysisId], map: "idx_sentence_analysis")
+  @@index([riskLevel], map: "idx_sentence_risk")
+  @@map("sentence_analysis")
+}
+
+model BiasAnalysis {
+  id            Int      @id @default(autoincrement())
+  analysisId    Int      @unique @map("analysis_id")
+  biasType      String?  @map("bias_type") @db.VarChar(50)
+  biasScore     Float?   @map("bias_score")
+  emotionalTone String?  @map("emotional_tone") @db.VarChar(50)
+  metadata      Json?    @db.JsonB
+  createdAt     DateTime @default(now()) @map("created_at")
+  analysis      Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([biasType], map: "idx_bias_type")
+  @@map("bias_analysis")
+}
+
+model Source {
+  id                Int              @id @default(autoincrement())
+  domain            String           @unique @db.VarChar(255)
+  publisherName     String?          @map("publisher_name") @db.VarChar(255)
+  sourceCategory    String?          @map("source_category") @db.VarChar(64)
+  credibilityRating Float?           @map("credibility_rating")
+  metadata          Json?            @db.JsonB
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @default(now()) @updatedAt @map("updated_at")
+  sourceAnalyses    SourceAnalysis[]
+
+  @@map("sources")
+}
+
+model SourceAnalysis {
+  id               Int      @id @default(autoincrement())
+  analysisId       Int      @unique @map("analysis_id")
+  sourceId         Int?     @map("source_id")
+  sourceUrl        String?  @map("source_url") @db.VarChar(2048)
+  credibilityScore Float?   @map("credibility_score")
+  metadata         Json?    @db.JsonB
+  createdAt        DateTime @default(now()) @map("created_at")
+  analysis         Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  source           Source?  @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([sourceId], map: "idx_source_analysis_source")
+  @@map("source_analysis")
+}
+
+model AnalysisHistory {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  analysisId Int      @map("analysis_id")
+  action     String   @default("CREATED") @db.VarChar(30)
+  snapshot   Json?    @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt], map: "idx_analysis_history_user_created")
+  @@index([analysisId], map: "idx_analysis_history_analysis")
+  @@map("analysis_history")
+}
+
+model EvaluationRun {
+  id            Int                @id @default(autoincrement())
+  name          String             @db.VarChar(120)
+  systemVariant String             @map("system_variant") @db.VarChar(64)
+  modelName     String?            @map("model_name") @db.VarChar(120)
+  datasetSize   Int                @map("dataset_size")
+  metrics       Json?              @db.JsonB
+  config        Json?              @db.JsonB
+  createdAt     DateTime           @default(now()) @map("created_at")
+  results       EvaluationResult[]
+
+  @@map("evaluation_runs")
+}
+
+model EvaluationResult {
+  id                      Int           @id @default(autoincrement())
+  runId                   Int           @map("run_id")
+  sampleId                String        @map("sample_id") @db.VarChar(64)
+  language                String        @db.VarChar(20)
+  goldOutcome             String        @map("gold_outcome") @db.VarChar(64)
+  predictedOutcome        String        @map("predicted_outcome") @db.VarChar(64)
+  goldTemporalStatus      String?       @map("gold_temporal_status") @db.VarChar(64)
+  predictedTemporalStatus String?       @map("predicted_temporal_status") @db.VarChar(64)
+  previouslyFactChecked   Boolean       @default(false) @map("previously_fact_checked")
+  abstentionReason        String?       @map("abstention_reason") @db.Text
+  latencyMs               Int?          @map("latency_ms")
+  citationCount           Int           @default(0) @map("citation_count")
+  metadata                Json?         @db.JsonB
+  createdAt               DateTime      @default(now()) @map("created_at")
+  run                     EvaluationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId], map: "idx_eval_results_run")
+  @@map("evaluation_results")
+}

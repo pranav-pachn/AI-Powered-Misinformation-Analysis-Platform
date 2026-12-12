@@ -1,58 +1,67 @@
-import { MongoClient, ObjectId } from 'mongodb';
-import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+import pg from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../prisma/generated/prisma/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
-const MONGO_URI = process.env.MONGO_URI;
-const MONGO_DB_NAME = process.env.MONGO_DB_NAME || 'fake_news_detection';
-const MONGO_CONNECT_RETRIES = Number(process.env.MONGO_CONNECT_RETRIES || 5);
-const MONGO_CONNECT_RETRY_DELAY_MS = Number(process.env.MONGO_CONNECT_RETRY_DELAY_MS || 2000);
+const { Pool } = pg;
 
-let mongoClient = null;
-let database = null;
+const DATABASE_URL = process.env.DATABASE_URL;
+const DB_CONNECT_RETRIES = Number(process.env.DB_CONNECT_RETRIES || 5);
+const DB_CONNECT_RETRY_DELAY_MS = Number(process.env.DB_CONNECT_RETRY_DELAY_MS || 2000);
+
+let pool = null;
+let prisma = null;
+let isConnected = false;
 let connectPromise = null;
 
-async function ensureIndexes(db) {
-	await Promise.all([
-		db.collection('users').createIndex({ email: 1 }, { unique: true }),
-		db.collection('users').createIndex({ username: 1 }, { unique: true }),
-		db.collection('news').createIndex({ userId: 1, createdAt: -1 }),
-		db.collection('claims').createIndex({ newsId: 1, createdAt: 1 }),
-		db.collection('sentence_analysis').createIndex({ newsId: 1, createdAt: 1 }),
-	]);
-}
-
-async function connectWithRetry() {
-	if (!MONGO_URI) {
-		console.warn('MONGO_URI not set; skipping MongoDB connection.');
+function initClient() {
+	if (!DATABASE_URL) {
 		return null;
 	}
 
-	for (let attempt = 1; attempt <= MONGO_CONNECT_RETRIES; attempt++) {
+	if (!prisma) {
+		pool = new Pool({ connectionString: DATABASE_URL });
+		const adapter = new PrismaPg(pool);
+		prisma = new PrismaClient({ adapter });
+	}
+
+	return prisma;
+}
+
+async function connectWithRetry() {
+	if (!DATABASE_URL) {
+		console.warn('DATABASE_URL not set; skipping PostgreSQL connection.');
+		return null;
+	}
+
+	const client = initClient();
+
+	for (let attempt = 1; attempt <= DB_CONNECT_RETRIES; attempt++) {
 		try {
-			mongoClient = new MongoClient(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
-			await mongoClient.connect();
-			database = mongoClient.db(MONGO_DB_NAME);
-			await ensureIndexes(database);
-			console.log('MongoDB connected to', MONGO_DB_NAME);
-			return database;
+			await client.$queryRaw`SELECT 1`;
+			isConnected = true;
+			console.log('PostgreSQL connected via Prisma.');
+			return client;
 		} catch (error) {
+			isConnected = false;
 			console.error(
-				`MongoDB connection failed (attempt ${attempt}/${MONGO_CONNECT_RETRIES}):`,
+				`PostgreSQL connection failed (attempt ${attempt}/${DB_CONNECT_RETRIES}):`,
 				error.message,
 			);
 
-			if (attempt === MONGO_CONNECT_RETRIES) {
-				console.error('MongoDB remains unreachable after retries.');
+			if (attempt === DB_CONNECT_RETRIES) {
+				console.error('PostgreSQL remains unreachable after retries.');
 				return null;
 			}
 
-			await new Promise((resolve) => setTimeout(resolve, MONGO_CONNECT_RETRY_DELAY_MS * attempt));
+			await new Promise((resolve) => setTimeout(resolve, DB_CONNECT_RETRY_DELAY_MS * attempt));
 		}
 	}
 
@@ -67,60 +76,62 @@ function getConnectPromise() {
 	return connectPromise;
 }
 
-export async function getDb() {
-	if (database) {
-		return database;
+export function getPrisma() {
+	const client = initClient();
+	if (client) {
+		return client;
 	}
 
-	const connectedDb = await getConnectPromise();
-	if (connectedDb) {
-		return connectedDb;
-	}
-
-	const error = new Error('MongoDB is not configured or unavailable. Check server/.env.');
+	const error = new Error('Database is not configured or unavailable. Check server/.env.');
 	error.statusCode = 503;
 	throw error;
 }
 
-export async function getCollection(name) {
-	const db = await getDb();
-	return db.collection(name);
-}
-
 export async function waitForConnection() {
-	const db = await getConnectPromise();
-	if (!db) {
-		console.warn('MongoDB is not available; server will continue but database operations may fail.');
+	const client = await getConnectPromise();
+	if (!client) {
+		console.warn('PostgreSQL is not available; server will continue but database operations may fail.');
 	}
 }
 
-export async function getMongoHealth() {
-	if (!MONGO_URI) {
+export async function getDatabaseHealth() {
+	if (!DATABASE_URL) {
 		return {
 			configured: false,
 			connected: false,
-			database: MONGO_DB_NAME,
+			provider: 'postgresql',
 		};
 	}
 
 	try {
-		const db = await getDb();
-		await db.command({ ping: 1 });
+		const client = getPrisma();
+		await client.$queryRaw`SELECT 1`;
+		isConnected = true;
 		return {
 			configured: true,
 			connected: true,
-			database: MONGO_DB_NAME,
+			provider: 'postgresql',
 		};
 	} catch (error) {
+		isConnected = false;
 		return {
 			configured: true,
 			connected: false,
-			database: MONGO_DB_NAME,
+			provider: 'postgresql',
 			error: error.message,
 		};
 	}
 }
 
+export async function disconnectDb() {
+	if (prisma) {
+		await prisma.$disconnect();
+	}
+	if (pool) {
+		await pool.end();
+	}
+}
+
 void getConnectPromise();
 
-export { ObjectId, mongoClient };
+export { pool, isConnected };

@@ -5,32 +5,18 @@ services:
     runtime: node
     region: oregon
     plan: free
-    buildCommand: cd server && npm install
-    startCommand: cd server && npm start
+    buildCommand: cd server && npm install && npx prisma generate
+    startCommand: cd server && npx prisma migrate deploy && npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 10000
-      - key: DB_HOST
-        fromDatabase:
-          name: fake-news-db
-          property: host
-      - key: DB_USER
-        fromDatabase:
-          name: fake-news-db
-          property: user
-      - key: DB_PASSWORD
-        fromDatabase:
-          name: fake-news-db
-          property: password
-      - key: DB_NAME
-        fromDatabase:
-          name: fake-news-db
-          property: database
-      - key: DB_SSL
-        value: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN
@@ -43,10 +29,3 @@ services:
         sync: false
       - key: CORS_ORIGIN
         value: https://your-frontend.vercel.app
-
-databases:
-  - name: fake-news-db
-    databaseName: fake_news_detection
-    user: fake_news_user
-    region: oregon
-    plan: free

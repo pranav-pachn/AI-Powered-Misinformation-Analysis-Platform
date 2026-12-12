@@ -8,7 +8,8 @@ import authRoutes from './routes/authRoutes.js';
 import newsRoutes from './routes/newsRoutes.js';
 import { verifyAuth } from './middleware/authMiddleware.js';
 import errorHandler from './middleware/errorHandler.js';
-import { getMongoHealth, waitForConnection } from './config/db.js';
+import { getDatabaseHealth, waitForConnection } from './config/db.js';
+import { getWebSearchStatus } from './services/webSearchService.js';
 
 dotenv.config();
 
@@ -46,7 +47,7 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use(morgan('combined'));
 
 const limiter = rateLimit({
@@ -65,7 +66,7 @@ app.get('/', (req, res) => {
 
 // Health check endpoint for Render
 app.get('/health', async (req, res) => {
-	const mongo = await getMongoHealth();
+	const database = await getDatabaseHealth();
 	const openRouterConfigured = Boolean(
 		process.env.OPENROUTER_API_KEYS || process.env.OPENROUTER_API_KEY
 	);
@@ -73,20 +74,28 @@ app.get('/health', async (req, res) => {
 	const geminiConfigured = Boolean(
 		process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
 	);
+	const webSearch = getWebSearchStatus(process.env);
+	const factCheckConfigured = Boolean(
+		process.env.GOOGLE_FACT_CHECK_API_KEY || process.env.GOOGLE_API_KEY
+	);
 
 	res.status(200).json({
 		status: 'ok',
 		timestamp: new Date().toISOString(),
 		services: {
-			mongo,
+			database,
 			ai: {
-				configured: openRouterConfigured || groqConfigured || geminiConfigured,
-				primary: openRouterConfigured ? 'openrouter' : groqConfigured ? 'groq' : geminiConfigured ? 'gemini' : null,
+				configured: geminiConfigured || openRouterConfigured || groqConfigured,
+				primary: geminiConfigured ? 'gemini' : openRouterConfigured ? 'openrouter' : groqConfigured ? 'groq' : null,
 				providers: {
+					gemini: geminiConfigured,
 					openrouter: openRouterConfigured,
 					groq: groqConfigured,
-					gemini: geminiConfigured,
 				},
+			},
+			retrieval: {
+				fact_check_api: { configured: factCheckConfigured },
+				web_search: webSearch,
 			},
 		},
 	});

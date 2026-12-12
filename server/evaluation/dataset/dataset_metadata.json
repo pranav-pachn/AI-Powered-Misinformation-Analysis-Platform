@@ -1,0 +1,42 @@
+{
+  "dataset_name": "EvidenceLens Indian-Context Pilot Claims",
+  "dataset_version": "evidencelens-pilot-v1",
+  "created_date": "2026-12-10",
+  "total_claims": 30,
+  "annotation_status": "pending_manual_annotation",
+  "origin_disclosure": "Claims are curated Indian-context test prompts covering realistic misinformation scenarios; gold evidence URLs, passages, and final outcomes are intentionally blank/pending until live retrieval + two-annotator human labeling and adjudication complete.",
+  "by_split": {
+    "dev": 10,
+    "test": 20
+  },
+  "by_language": {
+    "en": 10,
+    "hinglish": 10,
+    "hi": 10
+  },
+  "by_sampling_category": {
+    "supported": 8,
+    "contradicted_or_fact_checked": 9,
+    "conflicting_or_temporal_mismatch": 6,
+    "insufficient_or_hyperlocal": 7
+  },
+  "by_topic": {
+    "RBI & financial claims": 4,
+    "Public policy claims": 4,
+    "Government announcements": 5,
+    "Recycled news events": 2,
+    "Outdated statistics": 2,
+    "Hyperlocal claims": 3,
+    "Attributed quotes": 3,
+    "Conflicting reporting": 2,
+    "Insufficient public evidence": 3,
+    "Statistical claims": 2
+  },
+  "files": {
+    "claims": "claims.jsonl",
+    "evidence": "evidence.jsonl",
+    "annotation_template": "pilot_annotation_template.jsonl",
+    "splits": "splits.json",
+    "guidelines": "../ANNOTATION_GUIDELINES.md"
+  }
+}

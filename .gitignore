@@ -16,6 +16,7 @@ dist/
 build/
 client/dist/
 server/dist/
+server/prisma/generated/
 
 # Logs
 *.log

@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
-import { getCollection } from '../config/db.js';
+import { getPrisma } from '../config/db.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_key_change_in_production';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -18,7 +18,7 @@ function validatePassword(password) {
 
 function serializeUser(user) {
   return {
-    id: user._id.toString(),
+    id: user.id,
     username: user.username,
     email: user.email,
   };
@@ -59,9 +59,11 @@ export async function register(req, res, next) {
       throw error;
     }
 
-    const users = await getCollection('users');
-    const existingUser = await users.findOne({
-      $or: [{ email }, { username }],
+    const prisma = getPrisma();
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [{ email }, { username }],
+      },
     });
 
     if (existingUser) {
@@ -71,16 +73,16 @@ export async function register(req, res, next) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const result = await users.insertOne({
-      username,
-      email,
-      password: hashedPassword,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+    const user = await prisma.user.create({
+      data: {
+        username,
+        email,
+        password: hashedPassword,
+      },
     });
 
     const token = jwt.sign(
-      { userId: result.insertedId.toString(), username, email },
+      { userId: user.id, username: user.username, email: user.email },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -88,7 +90,7 @@ export async function register(req, res, next) {
     res.status(201).json({
       message: 'User registered successfully.',
       token,
-      user: { id: result.insertedId.toString(), username, email },
+      user: serializeUser(user),
     });
   } catch (error) {
     next(error);
@@ -106,8 +108,10 @@ export async function login(req, res, next) {
       throw error;
     }
 
-    const users = await getCollection('users');
-    const user = await users.findOne({ email });
+    const prisma = getPrisma();
+    const user = await prisma.user.findUnique({
+      where: { email },
+    });
 
     if (!user) {
       const error = new Error('Invalid email or password.');
@@ -124,7 +128,7 @@ export async function login(req, res, next) {
     }
 
     const token = jwt.sign(
-      { userId: user._id.toString(), username: user.username, email: user.email },
+      { userId: user.id, username: user.username, email: user.email },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -190,8 +194,10 @@ export async function googleLogin(req, res, next) {
       throw error;
     }
 
-    const users = await getCollection('users');
-    let user = await users.findOne({ email });
+    const prisma = getPrisma();
+    let user = await prisma.user.findUnique({
+      where: { email },
+    });
 
     if (!user) {
       let username = name;
@@ -202,25 +208,27 @@ export async function googleLogin(req, res, next) {
         username = username.slice(0, 50);
       }
 
+      const existingUsername = await prisma.user.findUnique({
+        where: { username },
+      });
+      if (existingUsername) {
+        const suffix = `_${googleId.slice(-6)}`;
+        username = `${username.slice(0, 50 - suffix.length)}${suffix}`;
+      }
+
       const passwordHash = await bcrypt.hash(googleId + JWT_SECRET, 10);
 
-      const result = await users.insertOne({
-        username,
-        email,
-        password: passwordHash,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+      user = await prisma.user.create({
+        data: {
+          username,
+          email,
+          password: passwordHash,
+        },
       });
-
-      user = {
-        _id: result.insertedId,
-        username,
-        email,
-      };
     }
 
     const token = jwt.sign(
-      { userId: user._id.toString(), username: user.username, email: user.email },
+      { userId: user.id, username: user.username, email: user.email },
       JWT_SECRET,
       { expiresIn: '7d' }
     );

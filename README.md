@@ -1,280 +1,176 @@
-# AI-Powered Misinformation Analysis Platform
+# EvidenceLens — Evidence-Grounded Claim Verification & Conflict Analysis
 
-Tech Stack: React, Node.js, MongoDB, OpenRouter, Groq, Chart.js.
+**Tech Stack:** React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, React Three Fiber, Recharts, Node.js, Express.js, Prisma ORM, Neon PostgreSQL (`JSONB`), Zod, JWT, Google Gemini, OpenRouter/Groq fallbacks, Google Fact Check API, and hybrid web/RSS/historical retrieval.
 
-This project focuses on explainable AI and real-world usability, allowing users to verify both raw text and live news URLs.
-
-## AI Fact Checker - React Frontend
-
-Modern, responsive React frontend for the AI-Powered Fake News Detection System built with Vite, React Router, and Tailwind CSS.
-
-## 📋 Features
-
-- ✨ **Modern UI** - Dark theme with gradient effects and glassmorphism
-- 🚀 **Lightning Fast** - Built with Vite for instant dev feedback
-- 📱 **Fully Responsive** - Mobile-first design that works on all devices
-- 🎯 **Real-time Analysis** - Instant fake news detection using AI
-- 📊 **History Tracking** - Keep track of all previous analyses
-- 🎨 **Beautiful Components** - Reusable, well-organized React components
-- ⌨️ **Keyboard Shortcuts** - Ctrl+Enter to analyze news
-- 📈 **Visual Confidence** - Progress bars and badges for results
-- ♿ **Accessible** - WCAG compliant with proper focus states
-
-## 🛠️ Tech Stack
-
-- **React** 18.2 - Modern UI library
-- **Vite** 4.3 - Lightning-fast build tool
-- **React Router** 6.14 - Client-side routing
-- **Tailwind CSS** 3.3 - Utility-first CSS framework
-- **Axios** 1.4 - HTTP client for API calls
-- **React Icons** 4.10 - Beautiful icon library
-
-## 📁 Project Structure
-
-```
-src/
-├── components/           # Reusable React components
-│   ├── Navbar.jsx       # Top navigation bar
-│   ├── NewsInput.jsx    # Text input for news content
-│   ├── ResultCard.jsx   # Analysis result display
-│   ├── Loader.jsx       # Loading spinner
-│   └── HistoryTable.jsx # History display
-├── pages/               # Page components
-│   ├── Home.jsx         # Main analysis page
-│   └── HistoryPage.jsx  # History page
-├── services/            # API services
-│   └── api.js          # Axios API client
-├── assests/            # Static assets
-│   └── style.css       # Global styles
-├── App.jsx             # Root app component
-├── main.jsx            # React entry point
-└── routes.jsx          # Route definitions
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js 14+ and npm/yarn
-- Backend server running on `http://localhost:5000`
-
-### Installation
-
-1. **Clone the repository**
-```bash
-git clone <repository-url>
-cd client
-```
-
-2. **Install dependencies**
-```bash
-npm install
-```
-
-3. **Create environment file**
-```bash
-cp .env.example .env
-```
-
-For deployment, set `VITE_API_BASE_URL` to your Render backend URL, for example `https://your-backend.onrender.com/api`.
-If you use Render for the backend and Vercel for the frontend, set `CORS_ORIGIN` on Render to your Vercel URL and add the `client/vercel.json` rewrite so SPA routes load correctly.
-
-For local backend development, copy `server/.env.example` to `server/.env` and set `MONGO_URI`, `MONGO_DB_NAME`, and `OPENROUTER_API_KEY` before running `npm run dev`. `GROQ_API_KEY` is supported as the next fallback provider.
-
-4. **Start development server**
-```bash
-npm run dev
-```
-
-The app will open at `http://localhost:5173`
-
-## 📝 Scripts
-
-- `npm run dev` - Start development server with hot reload
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build locally
-- `npm run lint` - Run ESLint (when configured)
-
-## 🎨 Design System
-
-### Colors
-- **Background**: `#0f172a` (slate-950)
-- **Card**: `#1e293b` (slate-800)
-- **Primary**: `#6366f1` (indigo)
-- **Success**: `#22c55e` (green)
-- **Danger**: `#ef4444` (red)
-
-### Typography
-- **Font**: Inter (Google Fonts)
-- **Sizes**: Responsive scaling for mobile, tablet, and desktop
-
-### Spacing & Borders
-- **Rounded corners**: `xl` (8px) for cards, `lg` (8px) for inputs
-- **Shadows**: Subtle, dark-themed shadows
-- **Borders**: Semi-transparent slate colors for depth
-
-## 🔌 API Integration
-
-The frontend communicates with the backend API through `VITE_API_BASE_URL`, which defaults to `http://localhost:5000/api` in local development.
-
-For production use:
-
-- Frontend on Vercel: add a rewrite so React Router routes like `/login` and `/dashboard` resolve to `index.html`.
-- Backend on Render: set `CORS_ORIGIN` to your Vercel deployment URL, such as `https://your-frontend.vercel.app`.
-
-### Available Endpoints
-
-#### POST /predict
-Analyze news content for being fake or real.
-
-**Request:**
-```json
-{
-  "text": "News article content here..."
-}
-```
-
-**Response:**
-```json
-{
-  "result": "Real" | "Fake",
-  "confidence": 87,
-  "explanation": "AI reasoning and analysis..."
-}
-```
-
-#### GET /history
-Retrieve all previous analysis results.
-
-**Response:**
-```json
-[
-  {
-    "text": "News article...",
-    "result": "Real" | "Fake",
-    "confidence": 87,
-    "explanation": "AI reasoning...",
-    "timestamp": "2024-02-21T10:30:00Z"
-  }
-]
-```
-
-## 🎯 Component Guide
-
-### Navbar
-- Fixed top navigation with app logo and links
-- Glass effect with backdrop blur
-- Responsive gradient text
-
-### NewsInput
-- Textarea with 5000 character limit
-- Real-time character counter
-- Color-coded progress bar (green → yellow → red)
-- Ctrl+Enter shortcut for submission
-- Input validation with error messages
-
-### ResultCard
-- Animated appearance with fade-in effect
-- Badge showing REAL (green) or FAKE (red)
-- Confidence progress bar
-- AI explanation text
-- Result metadata (date, source)
-
-### HistoryTable
-- Desktop: Full-featured table layout
-- Mobile: Card-based layout
-- Sort and filter capabilities (future)
-- Statistics dashboard (total, fake, real)
-- Refresh button for manual reload
-
-### Loader
-- Animated spinner with gradient
-- Centered loading state
-- Smooth rotation animation
-
-## 🎨 Tailwind CSS Customization
-
-Custom utilities and animations are defined in:
-- `tailwind.config.js` - Theme configuration
-- `src/assests/style.css` - Global styles and animations
-
-### Custom Animations
-- `animate-fade-in` - Smooth fade-in with slide up
-- `animate-slide-up` - Vertical slide up animation
-- `animate-pulse-subtle` - Gentle pulsing effect
-
-## 🔒 Environment Setup
-
-Create a `.env` file in the client directory:
-
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
-VITE_APP_NAME=AI Fact Checker
-VITE_APP_DESCRIPTION=AI-Powered Fake News Detection System
-```
-
-## 📱 Responsive Breakpoints
-
-- **Mobile**: < 640px
-- **Tablet**: 640px - 1024px
-- **Desktop**: > 1024px
-
-All components are optimized for each breakpoint.
-
-## ♿ Accessibility
-
-- Semantic HTML structure
-- ARIA labels for icons
-- Keyboard navigation support
-- Focus indicators for form elements
-- Proper color contrast ratios
-- Disabled state handling
-
-## 📊 Performance Optimizations
-
-- Code splitting with React Router
-- Lazy loading of components (can be implemented)
-- Optimized images and assets
-- Minified production build
-- Gzip compression ready
-
-## 🐛 Troubleshooting
-
-### Port Already in Use
-```bash
-# Use a different port
-npm run dev -- --port 5174
-```
-
-### Backend Connection Issues
-- Verify backend is running on `http://localhost:5000`
-- Check CORS configuration on backend
-- Ensure `.env` has correct API URL
-
-### Dependencies Not Installing
-```bash
-# Clear npm cache and reinstall
-npm cache clean --force
-rm -rf node_modules package-lock.json
-npm install
-```
-
-## 📚 Additional Resources
-
-- [Vite Documentation](https://vitejs.dev)
-- [React Documentation](https://react.dev)
-- [React Router](https://reactrouter.com)
-- [Tailwind CSS](https://tailwindcss.com)
-- [Axios Documentation](https://axios-http.com)
-
-## 📄 License
-
-This project is part of the AI-Powered Fake News Detection System.
-
-## 📧 Support
-
-For issues, questions, or suggestions, please reach out to the development team.
+EvidenceLens investigates potentially misleading claims across English, Hindi, and Hinglish inputs. Rather than issuing simplistic binary TRUE/FALSE guesses or political bias rankings, it decomposes input into atomic claims, retrieves published fact-checks and web passages, categorizes publisher types transparently, evaluates temporal consistency, isolates factual conflicts, and abstains via a composite gate when evidence is insufficient.
 
 ---
 
-Built with accurate information detection in mind.
+## Key Features
+
+- **Multi-Modal Input Processing** — Submit raw text, article URLs (with SSRF protection), or screenshots (multimodal OCR with mandatory user confirmation/editing).
+- **Atomic Claim Extraction & Normalization** — Extracts 1–3 verifiable claims (`en`, `hi`, `hinglish`), resolves relative dates against IST `input_timestamp`, preserves entities/locations/reference periods, and separates non-verifiable opinions/predictions/sarcasm.
+- **Hybrid Evidence Retrieval** — Combines Google Fact Check Tools API (`ClaimReview` with exact/approximate/weak match scoring), provider-independent live web search (`Tavily`, `Serper`, `Brave`, `Google CSE`), supplemental Google News RSS, and a persistent PostgreSQL `evidence_documents` index with URL deduplication and syndication grouping.
+- **Evidence Intelligence & Composite Abstention Gate** — Classifies passage entailment (`Supports`, `Contradicts`, `Contextual / Neutral`, `Irrelevant`), categorizes individual documents (`Fact-Check Org`, `Govt / Official Record`, `News Reporting`, `Primary Doc / Research`, `Opinion / Commentary`), detects temporal mismatches (`recycled_old_event`, `stale_statistic`, `publication_before_claimed_event`), separates genuine factual conflicts from temporal/contextual differences, and emits one of four mutually exclusive outcomes (`Evidence supports the claim`, `Evidence contradicts the claim`, `Conflicting evidence`, `Insufficient evidence`) with `Previously fact-checked` tracked separately.
+- **Verification Dashboard, History & Source Comparison** — Recharts analytics for 4-class outcomes, source categories, retrieval channels, and temporal mismatches; full stored evidence reports; and cross-source URL comparison without arbitrary credibility scores.
+- **Reproducible Research Evaluation Framework** — Annotation schema, Cohen's Kappa pilot adjudication CLI, controlled Baseline 1 (Vanilla LLM) & Baseline 2 (Conventional RAG) vs EvidenceLens & ablation runners, and 7 core metrics persisted via `EvaluationRun` / `EvaluationResult`.
+
+---
+
+## Project Structure
+
+```text
+fake-news-detection/
+├── client/
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── src/
+│       ├── components/
+│       │   ├── ClaimReviewStep.tsx
+│       │   ├── EvidenceReportCard.tsx
+│       │   ├── Footer.tsx
+│       │   ├── GlobeBackground.tsx
+│       │   ├── HistoryTable.tsx
+│       │   ├── Loader.tsx
+│       │   ├── Navbar.tsx
+│       │   ├── NewsInput.tsx
+│       │   ├── ProtectedRoute.tsx
+│       │   └── Toast.tsx
+│       ├── context/
+│       │   ├── ToastContext.tsx
+│       │   └── UserContext.tsx
+│       ├── pages/
+│       │   ├── DashboardPage.tsx
+│       │   ├── HistoryPage.tsx
+│       │   ├── Home.tsx
+│       │   ├── LandingPage.tsx
+│       │   ├── Login.tsx
+│       │   ├── Signup.tsx
+│       │   └── SourcesPage.tsx
+│       ├── services/api.ts
+│       ├── types/index.ts
+│       ├── App.tsx
+│       ├── main.tsx
+│       └── routes.tsx
+├── server/
+│   ├── config/db.js
+│   ├── controllers/
+│   │   ├── authController.js
+│   │   └── newsController.js
+│   ├── evaluation/
+│   │   ├── dataset/pilot_annotation_template.jsonl
+│   │   ├── annotationSchema.js
+│   │   ├── baselines.js
+│   │   ├── kappa.js
+│   │   ├── metrics.js
+│   │   └── runEvaluation.js
+│   ├── middleware/
+│   │   ├── authMiddleware.js
+│   │   ├── errorHandler.js
+│   │   └── validateRequest.js
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   └── schema.prisma
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   └── newsRoutes.js
+│   ├── services/
+│   │   ├── abstentionGateService.js
+│   │   ├── aiService.js
+│   │   ├── claimExtractorService.js
+│   │   ├── conflictDetectorService.js
+│   │   ├── evidenceClassifierService.js
+│   │   ├── evidenceIndexService.js
+│   │   ├── evidenceRetrievalService.js
+│   │   ├── factCheckService.js
+│   │   ├── llmClient.js
+│   │   ├── ocrService.js
+│   │   ├── sourceCategorizerService.js
+│   │   ├── sourceCompareService.js
+│   │   ├── temporalAnalyzerService.js
+│   │   ├── urlExtractService.js
+│   │   └── verificationPipelineService.js
+│   ├── tests/
+│   │   ├── claimExtractor.test.js
+│   │   ├── decisionEngine.test.js
+│   │   ├── evaluationFramework.test.js
+│   │   ├── evidenceIntelligence.test.js
+│   │   ├── evidenceRetrieval.test.js
+│   │   └── ocrService.test.js
+│   ├── validation/schemas.js
+│   ├── prisma.config.js
+│   ├── package.json
+│   └── server.js
+└── render.yaml
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Node.js 18+ and npm
+- A [Neon](https://neon.tech) PostgreSQL database
+- `GEMINI_API_KEY` (primary LLM + OCR) and `GOOGLE_FACT_CHECK_API_KEY`
+- Optional primary web search key: `TAVILY_API_KEY`, `SERPER_API_KEY`, `BRAVE_SEARCH_API_KEY`, or `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX`
+
+### 1. Install Dependencies & Setup Environment
+
+```bash
+npm run install:all
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
+
+### 2. Generate Prisma Client & Apply Migrations
+
+```bash
+cd server
+npx prisma generate
+# Production / shared databases (always use migrate deploy with backups):
+npx prisma migrate deploy
+```
+*(Use `npx prisma migrate dev` only on local development databases; see [ARCHITECTURE_DECISIONS.md](file:///c:/Users/prana/Projects/fake-news-detection/docs/ARCHITECTURE_DECISIONS.md) and [ANNOTATION_GUIDELINES.md](file:///c:/Users/prana/Projects/fake-news-detection/server/evaluation/ANNOTATION_GUIDELINES.md).)*
+
+### 3. Run Development Servers & Tests
+
+```bash
+# Run frontend + backend concurrently from project root
+npm run dev
+
+# Run backend unit & pipeline test suite
+npm test --prefix server
+
+# Typecheck & build frontend
+npm run build --prefix client
+```
+
+---
+
+## API Endpoints
+
+- `GET /health` — PostgreSQL and AI provider health check
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `GET /api/auth/verify`
+- `POST /api/ocr` — Extract verbatim text from uploaded PNG/JPEG/WEBP screenshot for user confirmation
+- `POST /api/extract-claims` — Extract & normalize 1–3 atomic claims from text or URL
+- `POST /api/verify` — Run Stages 2–8 verification pipeline on input or confirmed claims and persist evidence report
+- `GET /api/history`, `GET /api/article/:articleId`, `DELETE /api/history`, `DELETE /api/history/:articleId`
+- `GET /api/analytics` — 4-class outcome counts, temporal mismatches, prior fact-checks, retrieval stats, daily throughput
+- `GET /api/sources`, `POST /api/compare-sources` — Source categorization & cross-source comparison
+
+---
+
+## Research Evaluation Workflow
+
+```bash
+cd server
+
+# Compute inter-annotator Cohen's Kappa on a pilot JSONL pair
+npm run eval:kappa -- path/to/annotator_a.jsonl path/to/annotator_b.jsonl
+
+# Run baselines and ablations on the test split (and optionally persist to EvaluationRun)
+npm run eval:run -- evaluation/dataset/test.jsonl --split=test --save-db
+```
+
+Metrics computed: 4-Class Macro-F1, Abstention Precision & Recall, Unsupported Verdict Rate (UVR), Temporal Mismatch F1, Citation Faithfulness, and Retrieval Recall@K.

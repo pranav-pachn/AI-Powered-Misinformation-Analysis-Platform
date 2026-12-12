@@ -165,3 +165,116 @@ export function extractArticleText(html) {
   return normalized;
 }
 
+export function extractArticleMetadata(html, urlString) {
+  const $ = cheerio.load(html);
+  const title =
+    $('meta[property="og:title"]').attr('content')?.trim() ||
+    $('title').text().trim() ||
+    null;
+  const siteName =
+    $('meta[property="og:site_name"]').attr('content')?.trim() || null;
+  const author =
+    $('meta[name="author"]').attr('content')?.trim() ||
+    $('meta[property="article:author"]').attr('content')?.trim() ||
+    null;
+  const publishedTime =
+    $('meta[property="article:published_time"]').attr('content')?.trim() ||
+    $('time[datetime]').first().attr('datetime')?.trim() ||
+    null;
+
+  let domain = null;
+  try {
+    domain = new URL(urlString).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    domain = null;
+  }
+
+  return {
+    title: title ? title.slice(0, 500) : null,
+    siteName: siteName ? siteName.slice(0, 255) : null,
+    author,
+    publishedTime,
+    domain,
+  };
+}
+
+const TRACKING_PARAMS = new Set([
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+  'fbclid',
+  'gclid',
+  'mc_cid',
+  'mc_eid',
+  'ref',
+  'ref_src',
+]);
+
+export function canonicalizeUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return '';
+  try {
+    const parsed = new URL(rawUrl.trim());
+    parsed.hash = '';
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (TRACKING_PARAMS.has(key.toLowerCase())) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    parsed.hostname = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (parsed.pathname.length > 1 && parsed.pathname.endsWith('/')) {
+      parsed.pathname = parsed.pathname.slice(0, -1);
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl.trim();
+  }
+}
+
+export function extractRelevantPassages(html, queryText, { maxPassages = 3 } = {}) {
+  if (typeof html !== 'string' || !html.trim()) return [];
+  const $ = cheerio.load(html);
+  $('script, style, nav, footer, header, aside, noscript').remove();
+
+  const root = $('article').length > 0 ? $('article') : $('main').length > 0 ? $('main') : $('body');
+  const rawParagraphs = [];
+
+  root.find('p, li, blockquote').each((_idx, el) => {
+    const text = $(el).text().replace(/\s+/g, ' ').trim();
+    if (text.length >= 60 && text.length <= 1500) {
+      rawParagraphs.push(text);
+    }
+  });
+
+  if (rawParagraphs.length === 0) {
+    const fallback = root.text().replace(/\s+/g, ' ').trim();
+    if (fallback.length >= 60) {
+      rawParagraphs.push(fallback.slice(0, 1200));
+    }
+  }
+
+  const queryTokens = new Set(
+    String(queryText || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .filter((t) => t.length > 2)
+  );
+
+  const scored = rawParagraphs.map((paragraph, index) => {
+    const lower = paragraph.toLowerCase();
+    let hits = 0;
+    for (const token of queryTokens) {
+      if (lower.includes(token)) hits += 1;
+    }
+    const score = queryTokens.size > 0 ? hits / queryTokens.size : 0;
+    return { paragraph, index, score };
+  });
+
+  return scored
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, maxPassages)
+    .map((item) => item.paragraph);
+}
+
